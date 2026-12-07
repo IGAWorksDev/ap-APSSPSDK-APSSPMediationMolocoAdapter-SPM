@@ -83,17 +83,22 @@ final class MolocoMediationNativeAdView: NSObject {
         molocoRenderer.sponsorLbl?.text = assets.sponsorText
         molocoRenderer.ctaBtn?.setTitle(assets.ctaTitle, for: .normal)
         molocoRenderer.iconView?.image = assets.appIcon
-        molocoRenderer.mainImageView?.image = assets.mainImage
-        
+
         if assets.rating > 0 {
             molocoRenderer.ratingLbl?.text = String(format: "%.1f", assets.rating)
         }
-        
-        // videoView가 있으면 videoContainerView에 추가
-        if let videoView = assets.videoView, let container = molocoRenderer.videoContainerView {
-            videoView.frame = container.bounds
-            videoView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            container.addSubview(videoView)
+
+        // mediaView (4.13.0+: mainImage 삭제 → mediaView로 통합)
+        if let mediaView = assets.mediaView {
+            if let container = molocoRenderer.videoContainerView {
+                mediaView.frame = container.bounds
+                mediaView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                container.addSubview(mediaView)
+            } else if let mainImageView = molocoRenderer.mainImageView {
+                mediaView.frame = mainImageView.bounds
+                mediaView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                mainImageView.addSubview(mediaView)
+            }
         }
     }
     

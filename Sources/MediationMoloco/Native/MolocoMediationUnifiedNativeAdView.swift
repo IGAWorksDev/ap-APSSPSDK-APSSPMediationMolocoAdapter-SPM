@@ -120,22 +120,21 @@ final class MolocoMediationUnifiedNativeAdView: NSObject {
             content.sponsoredLabel?.text = sponsor
             visibleKeys.insert(.sponsored)
         }
-        if let mainImage = assets.mainImage, let mainImageView = content.mainImageView {
-            mainImageView.image = mainImage
-            visibleKeys.insert(.mainImage)
-        }
         content.hideOptionalViews(except: visibleKeys)
 
-        // 4. 미디어 슬롯 — videoView 우선, 없으면 mainImage로 UIImageView 생성해 삽입
-        if let videoView = assets.videoView {
-            if !APSSPUnifiedNativeAssembler.fillSlot(content.mediaContainerView, with: videoView) {
-                APLogger.error("Moloco UnifiedNative: mediaContainerView가 없습니다. XIB에 빈 컨테이너를 배치하세요.")
+        // 4. 미디어 슬롯 — mediaView (4.13.0+: mainImage → mediaView 통합)
+        if let mediaView = assets.mediaView {
+            if !APSSPUnifiedNativeAssembler.fillSlot(content.mediaContainerView, with: mediaView) {
+                // mediaContainerView 없으면 mainImageView 슬롯에 삽입
+                if let mainImageView = content.mainImageView {
+                    mediaView.frame = mainImageView.bounds
+                    mediaView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                    mainImageView.addSubview(mediaView)
+                    visibleKeys.insert(.mainImage)
+                } else {
+                    APLogger.error("Moloco UnifiedNative: mediaContainerView/mainImageView가 없습니다.")
+                }
             }
-        } else if let mainImage = assets.mainImage, content.mainImageView == nil {
-            let imageView = UIImageView(image: mainImage)
-            imageView.contentMode = .scaleAspectFill
-            imageView.clipsToBounds = true
-            APSSPUnifiedNativeAssembler.fillSlot(content.mediaContainerView, with: imageView)
         }
 
         // 광고에 없는 에셋(CTA/아이콘 등)의 필수 뷰를 숨긴다 — XIB placeholder가 그대로 남는 것을 방지.
@@ -173,21 +172,11 @@ final class MolocoMediationUnifiedNativeAdView: NSObject {
             viewBinder.sponsoredLabel?.text = sponsor
             visibleKeys.insert("sponsored")
         }
-        if let mainImage = assets.mainImage {
-            viewBinder.mainImageView?.image = mainImage
-            visibleKeys.insert("mainImage")
-        }
         viewBinder.hideOptionalViews(except: visibleKeys)
-        
-        // videoView → mediaContainerView
-        if let videoView = assets.videoView {
-            viewBinder.insertMediaView(videoView)
-        } else if let mainImage = assets.mainImage, viewBinder.mainImageView == nil {
-            // mainImageView 없으면 mediaContainerView에 이미지 뷰 생성
-            let imageView = UIImageView(image: mainImage)
-            imageView.contentMode = .scaleAspectFill
-            imageView.clipsToBounds = true
-            viewBinder.insertMediaView(imageView)
+
+        // mediaView (4.13.0+: mainImage → mediaView 통합)
+        if let mediaView = assets.mediaView {
+            viewBinder.insertMediaView(mediaView)
         }
         
         // click tracking
